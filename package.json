@@ -1,7 +1,7 @@
 {
   "name": "depth-reels",
   "version": "1.0.0",
-  "description": "Cinematic vertical videos from photos (depth-based 3D camera) and clips",
+  "description": "Turn real photos and footage into cinematic vertical videos, with a depth-based 3D camera",
   "scripts": {
     "assets": "tsx scripts/prepare.ts",
     "music": "tsx scripts/music.ts",

@@ -2,7 +2,9 @@
 
 [Tiếng Việt](README.vi.md)
 
-Make cinematic vertical (9:16) videos on any topic from still photos and video clips, in TypeScript: travel, food, real estate, products, events. Photos get a real 3D camera move driven by a depth map; clips are trimmed, regraded and cut to the beat. Built with [Remotion](https://www.remotion.dev) and WebGL2.
+Turn real photos and footage into cinematic vertical (9:16) videos, in TypeScript. You bring the material (travel, food, real estate, products, events); this repo handles the camera moves, color, titles and cutting. Photos get a real 3D camera move driven by a depth map; clips are trimmed, regraded and cut to the beat. Built with [Remotion](https://www.remotion.dev) and WebGL2.
+
+> **No footage, just an idea or a script?** Use the sister project [script-reels](https://github.com/jackynote/script-reels), which draws narrated videos entirely in code.
 
 <p align="center"><a href="docs/demo.mp4?raw=true"><img src="docs/preview.webp" width="300" alt="Preview of the sample film"></a></p>
 

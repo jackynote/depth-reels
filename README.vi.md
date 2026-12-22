@@ -2,7 +2,9 @@
 
 [English](README.md)
 
-Dựng video dọc 9:16 cho mọi chủ đề (du lịch, ẩm thực, bất động sản, sản phẩm, sự kiện) từ ảnh tĩnh và clip thật, bằng TypeScript + Remotion + WebGL2. Ảnh tĩnh có chuyển động máy quay 3D theo chiều sâu.
+Biến ảnh và cảnh quay thực tế thành video dọc 9:16 phong cách điện ảnh, bằng TypeScript + Remotion + WebGL2. Bạn đưa tư liệu (du lịch, ẩm thực, bất động sản, sản phẩm, sự kiện), còn chuyển động máy, màu, tiêu đề và cắt cảnh do mã nguồn lo. Ảnh tĩnh có chuyển động máy quay 3D theo chiều sâu.
+
+> **Chưa có cảnh quay, chỉ có ý tưởng hoặc kịch bản?** Hãy dùng dự án anh em [script-reels](https://github.com/jackynote/script-reels), dựng video có lời dẫn hoàn toàn bằng code.
 
 <p align="center"><a href="docs/demo.mp4?raw=true"><img src="docs/preview.webp" width="300" alt="Xem trước phim mẫu"></a></p>
 
