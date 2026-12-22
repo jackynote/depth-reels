@@ -4,6 +4,10 @@
 
 Dựng video dọc 9:16 cho mọi chủ đề (du lịch, ẩm thực, bất động sản, sản phẩm, sự kiện) từ ảnh tĩnh và clip thật, bằng TypeScript + Remotion + WebGL2. Ảnh tĩnh có chuyển động máy quay 3D theo chiều sâu.
 
+<p align="center"><a href="docs/demo.mp4"><img src="docs/preview.webp" width="300" alt="Xem trước phim mẫu"></a></p>
+
+[Xem phim mẫu đầy đủ có tiếng (MP4, 42 giây)](docs/demo.mp4), render bằng mã nguồn này và nén còn 720p.
+
 Phim mẫu đi kèm giới thiệu Đà Nẵng – Hội An, dài 41,6 giây.
 
 ## Cần có
