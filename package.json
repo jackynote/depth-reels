@@ -1,0 +1,34 @@
+{
+  "name": "depth-reels",
+  "version": "1.0.0",
+  "description": "Cinematic vertical videos from photos (depth-based 3D camera) and clips",
+  "scripts": {
+    "assets": "tsx scripts/prepare.ts",
+    "music": "tsx scripts/music.ts",
+    "studio": "remotion studio src/index.tsx",
+    "still": "remotion still src/index.tsx Film",
+    "render": "remotion render src/index.tsx Film out/film.mp4 --codec=h264 --crf=17 --x264-preset=veryfast --jpeg-quality=95 --color-space=bt709 --audio-bitrate=256k --gl=angle",
+    "check": "tsc"
+  },
+  "keywords": [],
+  "license": "MIT",
+  "dependencies": {
+    "@remotion/bundler": "^4.0.551",
+    "@remotion/cli": "^4.0.551",
+    "@remotion/renderer": "^4.0.551",
+    "onnxruntime-node": "^1.31.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.551",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "private": true,
+  "type": "module"
+}
