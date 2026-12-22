@@ -4,9 +4,9 @@
 
 Make cinematic vertical (9:16) videos on any topic from still photos and video clips, in TypeScript: travel, food, real estate, products, events. Photos get a real 3D camera move driven by a depth map; clips are trimmed, regraded and cut to the beat. Built with [Remotion](https://www.remotion.dev) and WebGL2.
 
-<p align="center"><a href="docs/demo.mp4"><img src="docs/preview.webp" width="300" alt="Preview of the sample film"></a></p>
+<p align="center"><a href="docs/demo.mp4?raw=true"><img src="docs/preview.webp" width="300" alt="Preview of the sample film"></a></p>
 
-[Watch the full demo with sound (MP4, 42 s)](docs/demo.mp4), rendered with this repo and compressed to 720p.
+[Download the full demo with sound (MP4, 42 s, 9 MB)](docs/demo.mp4?raw=true), rendered with this repo and compressed to 720p.
 
 The included sample is a 41.6-second travel film about Đà Nẵng and Hội An, Vietnam (15 scenes, 1080×1920, 30 fps).
 
