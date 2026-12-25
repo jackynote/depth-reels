@@ -19,41 +19,91 @@ The included sample is a 41.6-second travel film about Đà Nẵng and Hội An,
 
 ## Quick start
 
-1. Download the photos and clips listed under [Sample media](#sample-media) into one folder.
+1. Download the photos and clips listed under [Sample media](#sample-media) into `assets/da-nang-sample/`.
 2. Run:
 
 ```bash
 npm install
-npm run assets -- ~/Downloads   # depth maps, layers, trimmed clips
-npm run music                   # writes public/music.wav
-npm run studio                  # preview and tweak
-npm run render                  # writes out/film.mp4
+npm run assets -- da-nang-sample   # depth maps, layers, trimmed clips
+npm run music                      # writes public/music.wav
+npm run studio                     # preview and tweak
+npm run render -- da-nang-sample   # writes out/da-nang-sample.mp4
 ```
 
-The first `assets` run downloads the depth model (~99 MB) from GitHub. `render` uses the GPU (`--gl=angle`); on a machine without one, change it to `--gl=swangle` in `package.json`.
+To read the media from another folder, add it at the end: `npm run assets -- da-nang-sample ~/Downloads`. The first `assets` run on a project with photos downloads the depth model (~99 MB) from GitHub. `render` uses the GPU (`--gl=angle`); on a machine without one, change it to `--gl=swangle` in `package.json`.
 
 ## Make your own film
 
-Edit `src/config.ts`: scene order, durations, titles, camera moves and color.
+Each video is a project with its own script, media and output. For a series, give the episodes a common prefix, such as `da-lat-ep01` and `da-lat-ep02`.
 
-- `src` is any part of the source file name, such as an Unsplash or Pexels ID.
-- `from` / `to` are camera positions `[sideways, vertical, forward]`. Keep `forward` at 0.3 or below, or object edges start to stretch.
-- `foliageLayer` only suits dark leaves against a blue sky.
-- The soundtrack is fixed at 41.6 s and 75 BPM (3.2 s per bar). For another length, edit `scripts/music.ts` or replace `public/music.wav`.
+### 1. Create a project
+
+Put your photos and clips in `assets/da-lat-ep01/`. Scenes follow the file name order, so names like `01-road.mp4`, `02-market.jpg` help. Then run:
+
+```bash
+npm run new -- da-lat-ep01      # writes projects/da-lat-ep01/config.tsx, one scene per file
+```
+
+Use only letters, digits and hyphens in the name.
+
+### 2. Edit in the studio, no code needed
+
+```bash
+npm run studio -- da-lat-ep01
+```
+
+The browser opens with the preview in the middle and the settings on the right, under **Default Props**. The studio prepares the media for you; a scene shows "Waiting for media" until it is ready.
+
+| To | Do this in the panel |
+|---|---|
+| Change a title | Type in `title` and `subtitle` |
+| Make a scene longer or shorter | Change `seconds` (1.6 and 3.2 fit the beat) |
+| Start later in a clip | Change `startAt` |
+| Make it brighter, warmer, more vivid | Change `look`: `brightness`, `warmth`, `saturation` |
+| Change the camera move of a photo | Change `cameraFrom` and `cameraTo` |
+| Add or remove a scene | Click **+** below the scenes, or **×** next to one |
+| Use your own music | Put the file in `assets/da-lat-ep01/` and type its name in `music` |
+
+Drag a blue number, or click it and type. The ⓘ next to each setting explains it. Every change is saved to the project file, and Cmd+Z (Ctrl+Z) undoes it. To reorder scenes, move their blocks in `projects/da-lat-ep01/config.tsx`.
+
+`npm run studio` without a name lists every project. In that mode, run `npm run assets -- <name>` yourself after changing `file`, `startAt`, `cropX`, `sharpen`, a photo's `zoom`, `denoise`, `foliage`, `depthSmoothing`, `waterline` or `music`.
+
+### 3. Export
+
+```bash
+npm run render -- da-lat-ep01   # writes out/da-lat-ep01.mp4
+```
+
+### Share a project
+
+Git ignores `assets/` and every project except the sample, so your own videos stay on your computer. To commit a script, add a `!/projects/<name>/` line to `.gitignore`. Media files are never committed.
+
+### Config notes
+
+- `file` can be any part of the source file name, such as an Unsplash or Pexels ID.
+- In `cameraFrom` / `cameraTo`, keep `forward` at 0.3 or below, or object edges start to stretch.
+- `foliage` only suits dark leaves against a blue sky.
+- The file holds plain values only. With variables or function calls in it, the studio can no longer save.
+- The soundtrack is fixed at 41.6 s and 75 BPM (3.2 s per bar). For another length, edit `scripts/music.ts` or replace `public/music.wav`. For a track of its own, put the file in `assets/<name>/` and type its name in `music`.
 
 ## How it works
 
 | File | Role |
 |---|---|
-| `src/config.ts` | Film script |
+| `projects/<name>/config.tsx` | Film script |
+| `src/schema.ts` | Settings shown in the studio panel |
+| `src/config.ts` | Video format and engine types |
+| `src/projects.ts` | Finds the projects |
 | `src/engine.ts` | WebGL shaders: 3D camera, depth of field, bloom, color grade |
 | `src/Film.tsx` | Scene assembly, titles, transitions |
+| `scripts/new.ts` | Creates a project from a media folder |
+| `scripts/studio.ts` | Opens the studio and prepares media as you edit |
 | `scripts/prepare.ts` | Depth estimation (Depth Anything V2 Small), foliage layering, clip trimming |
 | `scripts/music.ts` | Synthesized soundtrack |
 
 ## Sample media
 
-Source files are not included; download them from the original pages. The "File ID" is what `src/config.ts` looks for in the file name.
+Source files are not included; download them from the original pages. The "File ID" is what the sample config looks for in the file name.
 
 | Scene | File ID | Source |
 |---|---|---|

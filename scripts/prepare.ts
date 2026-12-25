@@ -1,7 +1,12 @@
-// npm run assets -- <folder with source photos/clips>   → depth maps, layers and trimmed clips in public/assets
-import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import sharp from 'sharp'; import * as ort from 'onnxruntime-node'; import { SCENES, FPS, type PhotoScene } from '../src/config';
-const SRC = process.argv[2] ?? '.', OUT = 'public/assets', MODEL = 'models/depth_anything_v2_vits.onnx', URL_ = 'https://github.com/fabio-sim/Depth-Anything-ONNX/releases/download/v2.0.0/depth_anything_v2_vits.onnx';
-const find = (id: string) => { const f = fs.readdirSync(SRC).find(x => x.includes(id)); if (!f) throw new Error(`No file containing "${id}" in ${SRC}`); return path.join(SRC, f); };
+// npm run assets -- <project> [folder with source photos/clips, default assets/<project>]   → depth maps, layers and trimmed clips in public/assets/<project>
+import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import sharp from 'sharp'; import * as ort from 'onnxruntime-node';
+import { FPS, type ClipScene, type PhotoScene } from '../src/config'; import { MAX_SECONDS, toScenes } from '../src/schema'; import { die, loadProject, requireProject } from './project';
+const args = process.argv.slice(2), KEEP = args.includes('--keep'), [ID = '', FROM] = args.filter(x => x !== '--keep'); // --keep: do not delete media of earlier settings
+requireProject(ID, 'Usage: npm run assets -- <project> [source folder]');
+const { scenes, music } = await loadProject(ID), SCENES = toScenes(scenes);
+const SRC = FROM ?? `assets/${ID}`, OUT = `public/assets/${ID}`, MODEL = 'models/depth_anything_v2_vits.onnx', URL_ = 'https://github.com/fabio-sim/Depth-Anything-ONNX/releases/download/v2.0.0/depth_anything_v2_vits.onnx';
+if (!fs.existsSync(SRC)) die(`Source folder not found: ${SRC}`);
+const names = fs.readdirSync(SRC), nfc = (x: string) => x.normalize('NFC'), lookup = (id: string) => id ? names.find(x => nfc(x) === nfc(id)) ?? names.find(x => nfc(x).includes(nfc(id))) : undefined, find = (id: string) => path.join(SRC, lookup(id)!);
 type F = Float32Array<ArrayBufferLike>; const smooth = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 function resize(a: F, w: number, h: number, W: number, H: number): F { const o = new Float32Array(W * H); for (let y = 0; y < H; y++) { const v = Math.min(h - 1.001, Math.max(0, (y + .5) * h / H - .5)), j = v | 0, b = v - j; for (let x = 0; x < W; x++) { const u = Math.min(w - 1.001, Math.max(0, (x + .5) * w / W - .5)), i = u | 0, c = u - i, p = j * w + i; o[y * W + x] = (a[p] * (1 - c) + a[p + 1] * c) * (1 - b) + (a[p + w] * (1 - c) + a[p + w + 1] * c) * b; } } return o; }
 function box(a: F, w: number, h: number, r: number): F { const t = new Float32Array(w * h), o = new Float32Array(w * h); for (let y = 0; y < h; y++) { let s = 0; const g = (x: number) => a[y * w + Math.min(w - 1, Math.max(0, x))]; for (let x = -r; x <= r; x++) s += g(x); for (let x = 0; x < w; x++) { t[y * w + x] = s / (2 * r + 1); s += g(x + r + 1) - g(x - r); } } for (let x = 0; x < w; x++) { let s = 0; const g = (y: number) => t[Math.min(h - 1, Math.max(0, y)) * w + x]; for (let y = -r; y <= r; y++) s += g(y); for (let y = 0; y < h; y++) { o[y * w + x] = s / (2 * r + 1); s += g(y + r + 1) - g(y - r); } } return o; }
@@ -30,10 +35,32 @@ async function photo(s: PhotoScene, net: ort.InferenceSession) {
   fs.writeFileSync(`${dir}/depth.f32`, Buffer.from(Float32Array.from(dep, v => .04 + .96 * Math.min(1, Math.max(0, v)) ** .85).buffer)); if (s.water) await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${dw}" height="${dh}"><rect width="100%" height="100%"/><polygon fill="#fff" points="${s.water.map(([a, b]) => `${a * dw},${b * dh}`).join(' ')}"/></svg>`)).blur(11).png().toFile(`${dir}/mask.png`);
   fs.writeFileSync(`${dir}/meta.json`, JSON.stringify({ w, h, dw, dh, S }));
 }
-const t0 = Date.now(); fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync('models', { recursive: true }); if (!fs.existsSync(MODEL)) { console.log('Downloading depth model (~99 MB)…'); const r = await fetch(URL_); if (!r.ok) throw new Error('Model download failed: ' + r.status); fs.writeFileSync(MODEL, Buffer.from(await r.arrayBuffer())); }
-const net = await ort.InferenceSession.create(MODEL);
-for (const s of SCENES) { const t = Date.now(); if (s.kind === 'photo') await photo(s, net); else { const f = find(s.src), [w, h] = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', f]).toString().trim().split(',').map(Number), cw = Math.floor(Math.min(w, h * 9 / 16) / 2) * 2, x = Math.round(Math.max(0, Math.min(w - cw, (s.cx ?? .5) * w - cw / 2)));
-    // play every source frame at 30 fps to avoid judder
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(s.start), '-i', f, '-an', '-vf', `crop=${cw}:${h}:${x}:0,scale=1188:2112:flags=lanczos${s.sharpen ? `,unsharp=5:5:${s.sharpen}` : ''},setpts=N/${FPS}/TB`, '-r', String(FPS), '-frames:v', String(Math.round(s.d * FPS) + 4), '-c:v', 'libx264', '-crf', '12', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', `${OUT}/${s.id}.mp4`]); }
-  console.log(s.id, Date.now() - t, 'ms'); }
-console.log('PREPARE', ((Date.now() - t0) / 1000).toFixed(1), 's');
+function clip(s: ClipScene) {
+  const f = find(s.src), [w, h] = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', f]).toString().trim().split(',').map(Number), cw = Math.floor(Math.min(w, h * 9 / 16) / 2) * 2, x = Math.round(Math.max(0, Math.min(w - cw, (s.cx ?? .5) * w - cw / 2))), n = MAX_SECONDS * FPS + 4, tmp = `${OUT}/${s.id}.part.mp4`;
+  // play every source frame at 30 fps to avoid judder; a short clip holds its last frame
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(s.start), '-i', f, '-an', '-vf', `crop=${cw}:${h}:${x}:0,scale=1188:2112:flags=lanczos${s.sharpen ? `,unsharp=5:5:${s.sharpen}` : ''},setpts=N/${FPS}/TB,tpad=stop_mode=clone:stop=${n}`, '-r', String(FPS), '-frames:v', String(n), '-c:v', 'libx264', '-crf', '12', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', tmp]);
+  const made = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=nb_frames', '-of', 'csv=p=0', tmp]).toString().trim(); if (!parseInt(made)) { fs.rmSync(tmp); throw new Error(`startAt ${s.start} is past the end of the clip`); }
+  fs.renameSync(tmp, `${OUT}/${s.id}.mp4`);
+}
+
+const t0 = Date.now(), problems: string[] = []; fs.mkdirSync(OUT, { recursive: true });
+if (!music && !fs.existsSync('public/music.wav')) { console.log('Creating the default soundtrack…'); await import('./music'); }
+const sources = [...new Map(SCENES.map(s => [s.id, s])).values()], missing = [...new Set([...SCENES.map(s => s.src), ...(music ? [music] : [])].filter(x => !lookup(x)))];
+if (missing.length) problems.push(`Missing in ${SRC}: ${missing.map(x => x || '(a scene without a file name)').join(', ')}`);
+if (music && lookup(music)) fs.copyFileSync(find(music), path.join(OUT, music));
+// skip media that is already prepared with these settings and newer than its source
+const done = (s: (typeof SCENES)[number]) => `${OUT}/${s.id}${s.kind === 'clip' ? '.mp4' : '/meta.json'}`;
+const todo = sources.filter(s => lookup(s.src) && !(fs.existsSync(done(s)) && fs.statSync(done(s)).mtimeMs >= fs.statSync(find(s.src)).mtimeMs)).sort((a, b) => a.kind.localeCompare(b.kind));
+let net: ort.InferenceSession | undefined;
+for (const s of todo) {
+  const t = Date.now();
+  if (s.kind === 'photo' && !net) { // only projects with photos need the depth model
+    fs.mkdirSync('models', { recursive: true });
+    if (!fs.existsSync(MODEL)) { console.log('Downloading depth model (~99 MB)…'); const r = await fetch(URL_); if (!r.ok) throw new Error('Model download failed: ' + r.status); fs.writeFileSync(`${MODEL}.part`, Buffer.from(await r.arrayBuffer())); fs.renameSync(`${MODEL}.part`, MODEL); }
+    net = await ort.InferenceSession.create(MODEL);
+  }
+  try { if (s.kind === 'photo') await photo(s, net!); else clip(s); console.log(`Ready: ${s.src} (${Date.now() - t} ms)`); } catch (e) { problems.push(`${s.src}: ${(e as Error).message}`); }
+}
+if (!KEEP) { const used = new Set([...sources.flatMap(s => [s.id, `${s.id}.mp4`]), music]); for (const x of fs.readdirSync(OUT)) if (!used.has(x)) fs.rmSync(path.join(OUT, x), { recursive: true }); }
+if (problems.length) die(problems.join('\n'));
+console.log(`Media ready (${((Date.now() - t0) / 1000).toFixed(1)} s)`);

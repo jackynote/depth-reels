@@ -4,3 +4,7 @@ models
 public/assets
 public/music.wav
 cmp
+/assets/
+# personal projects stay local; only the sample is shared
+/projects/*
+!/projects/da-nang-sample/

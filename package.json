@@ -3,11 +3,12 @@
   "version": "1.0.0",
   "description": "Turn real photos and footage into cinematic vertical videos, with a depth-based 3D camera",
   "scripts": {
+    "new": "tsx scripts/new.ts",
     "assets": "tsx scripts/prepare.ts",
     "music": "tsx scripts/music.ts",
-    "studio": "remotion studio src/index.tsx",
-    "still": "remotion still src/index.tsx Film",
-    "render": "remotion render src/index.tsx Film out/film.mp4 --codec=h264 --crf=17 --x264-preset=veryfast --jpeg-quality=95 --color-space=bt709 --audio-bitrate=256k --gl=angle",
+    "studio": "tsx scripts/studio.ts",
+    "still": "remotion still src/index.tsx",
+    "render": "remotion render src/index.tsx --codec=h264 --crf=17 --x264-preset=veryfast --jpeg-quality=95 --color-space=bt709 --audio-bitrate=256k --gl=angle",
     "check": "tsc"
   },
   "keywords": [],
@@ -20,7 +21,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "remotion": "^4.0.551",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
