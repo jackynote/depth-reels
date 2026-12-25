@@ -6,16 +6,18 @@ import { Engine, type Meta } from './engine';
 const ss = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 const SceneCanvas: React.FC<{ s: Scene; dir: string }> = ({ s, dir }) => {
-  const f = useCurrentFrame(), cv = useRef<HTMLCanvasElement>(null), en = useRef<Engine>(null), meta = useRef<Meta>(undefined); const [ready, setReady] = useState(false);
+  const f = useCurrentFrame(), host = useRef<HTMLDivElement>(null), en = useRef<Engine>(undefined), meta = useRef<Meta>(undefined); const [ready, setReady] = useState(false);
   const [boot] = useState(() => delayRender(`loading ${s.id}`)); const wait = useRef<{ f: number; h: number }>(undefined), last = useRef<CanvasImageSource>(undefined);
-  useEffect(() => { let dead = false; (async () => {
-    const e = new Engine(cv.current!); en.current = e;
-    if (s.kind === 'photo') { const u = (x: string) => staticFile(`${dir}/${s.id}/${x}`); const m: Meta = await (await fetch(u('meta.json'))).json(); meta.current = m; const im: [string, string][] = [['I0', 'i0.jpg'], ['I1', 'i1.jpg'], ['I2', 'i2.jpg']]; if (s.water) im.push(['M', 'mask.png']); if (s.foliageLayer) im.push(['F0', 'f0.jpg'], ['F1', 'f1.jpg'], ['A0', 'a0.png'], ['A1', 'a1.png']); await Promise.all([e.depth(u('depth.f32'), m.dw, m.dh), ...im.map(([n, x]) => e.image(n, u(x)))]); }
-    if (!dead) setReady(true); })().catch(cancelRender); return () => { dead = true; en.current?.dispose(); }; }, []); // <Media> remounts this when the media changes
-  useLayoutEffect(() => { if (s.kind === 'photo' && ready) { en.current!.draw(s, f / FPS, meta.current); continueRender(boot); } }, [f, ready, s, boot]);
-  useLayoutEffect(() => { if (s.kind !== 'clip' || !ready) return; const h = delayRender(`frame ${s.id} ${f}`); wait.current = { f, h }; if (last.current && getRemotionEnvironment().isStudio) en.current!.draw(s, f / FPS, undefined, last.current); return () => continueRender(h); }, [f, ready, s]);
-  const onFrame = useCallback((im: CanvasImageSource) => { last.current = im; en.current!.draw(s, f / FPS, undefined, im); if (wait.current) continueRender(wait.current.h); continueRender(boot); }, [f, s, boot]);
-  return <AbsoluteFill>{s.kind === 'clip' && ready ? <OffthreadVideo muted src={staticFile(`${dir}/${s.id}.mp4`)} onVideoFrame={onFrame} style={{ opacity: 0, position: 'absolute' }} /> : null}<canvas ref={cv} width={W} height={H} style={{ position: 'absolute' }} /></AbsoluteFill>;
+  // The studio hides scenes instead of unmounting them, then runs this again when they return.
+  // A disposed canvas can never draw again, so every run gets a new one.
+  useEffect(() => { let dead = false; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.style.position = 'absolute'; host.current!.append(cv); let e: Engine | undefined; (async () => {
+    e = new Engine(cv);
+    if (s.kind === 'photo') { const u = (x: string) => staticFile(`${dir}/${s.id}/${x}`); const m: Meta = await (await fetch(u('meta.json'))).json(); meta.current = m; const im: [string, string][] = [['I0', 'i0.jpg'], ['I1', 'i1.jpg'], ['I2', 'i2.jpg']]; if (s.water) im.push(['M', 'mask.png']); if (s.foliageLayer) im.push(['F0', 'f0.jpg'], ['F1', 'f1.jpg'], ['A0', 'a0.png'], ['A1', 'a1.png']); await Promise.all([e.depth(u('depth.f32'), m.dw, m.dh), ...im.map(([n, x]) => e!.image(n, u(x)))]); }
+    if (!dead) { en.current = e; setReady(true); } })().catch(x => { if (!dead) cancelRender(x); }); return () => { dead = true; en.current = undefined; setReady(false); e?.dispose(); cv.remove(); }; }, []); // <Media> remounts this when the media changes
+  useLayoutEffect(() => { if (s.kind === 'photo' && ready && en.current) { en.current.draw(s, f / FPS, meta.current); continueRender(boot); } }, [f, ready, s, boot]);
+  useLayoutEffect(() => { if (s.kind !== 'clip' || !ready) return; const h = delayRender(`frame ${s.id} ${f}`); wait.current = { f, h }; if (last.current && getRemotionEnvironment().isStudio) en.current?.draw(s, f / FPS, undefined, last.current); return () => continueRender(h); }, [f, ready, s]);
+  const onFrame = useCallback((im: CanvasImageSource) => { last.current = im; en.current?.draw(s, f / FPS, undefined, im); if (wait.current) continueRender(wait.current.h); continueRender(boot); }, [f, s, boot]);
+  return <AbsoluteFill>{s.kind === 'clip' && ready ? <OffthreadVideo muted src={staticFile(`${dir}/${s.id}.mp4`)} onVideoFrame={onFrame} style={{ opacity: 0, position: 'absolute' }} /> : null}<div ref={host} /></AbsoluteFill>;
 };
 
 /** Shows the scene once its media is prepared. The studio waits for it; a render stops with a clear error. */
