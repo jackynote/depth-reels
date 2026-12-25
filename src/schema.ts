@@ -54,14 +54,15 @@ const photo = z.object({
   centerX: num(0, 1, .005, .5, 'Tâm ảnh theo chiều ngang / Horizontal center of the photo'),
   centerY: num(0, 1, .005, .5, 'Tâm ảnh theo chiều dọc / Vertical center of the photo'),
   zoom: num(1, 2, .01, 1.06, 'Phóng ảnh / Zoom'),
+  depth: bool('Hiệu ứng 3D theo chiều sâu, lần đầu tải model ~99 MB / 3D depth effect, downloads a ~99 MB model once'),
   ...text,
   cameraFrom: position('Vị trí máy quay đầu cảnh / Camera position at the start', -.045, .02, 0),
   cameraTo: position('Vị trí máy quay cuối cảnh / Camera position at the end', .045, -.01, .25),
   pivot: z.object({ x: num(-.5, .5, .01, 0, 'Ngang / Horizontal'), y: num(-.5, .5, .01, 0, 'Dọc / Vertical') }).describe('Điểm máy quay xoay quanh / Point the camera turns around'),
   focus: num(0, 1, .01, .25, 'Lấy nét: 0 xa, 1 gần / Focus: 0 far, 1 near'),
-  blur: num(0, 2, .05, .6, 'Độ mờ ngoài vùng nét / Blur outside the focus'),
+  blur: num(0, 2, .05, .6, 'Độ mờ ngoài vùng nét, cần bật depth / Blur outside the focus, needs depth'),
   denoise: bool('Khử nhiễu ảnh tối / Clean up a noisy photo'),
-  foliage: bool('Tách tán lá tối trên nền trời xanh / Dark leaves against a blue sky'),
+  foliage: bool('Tách tán lá tối trên nền trời xanh, cần bật depth / Dark leaves against a blue sky, needs depth'),
   depthSmoothing: num(0, 30, 1, 0, 'Làm mịn chiều sâu nếu viền bị méo / Smooth the depth if edges bend'),
   waterline: num(0, 1, .01, 1, 'Mặt nước từ đây xuống đáy, 1 là không có / Water from here down, 1 for none'),
   ripple: num(0, 10, .1, 3, 'Độ gợn sóng / Ripple strength'),
@@ -75,6 +76,7 @@ export const schema = z.object({
     lines: z.array(z.string()).describe('Chữ lớn / Large lines'),
     bye: str('', 'Lời chào / Goodbye line'),
   }).describe('Chữ ở cảnh cuối / Text over the last scene'),
+  transition: z.enum(['punch', 'soft']).describe('Chuyển cảnh: punch nhanh mạnh, soft mờ chồng chậm rãi / Scene changes: punch is fast, soft is a slow dissolve').default('punch').describe('Chuyển cảnh: punch nhanh mạnh, soft mờ chồng chậm rãi / Scene changes: punch is fast, soft is a slow dissolve'),
   music: str('', 'File nhạc trong assets/<project>/, để trống dùng nhạc mặc định / Music file in assets/<project>/, empty for the default'),
   musicVolume: num(0, 1, .05, 1, 'Âm lượng nhạc / Music volume'),
 });
@@ -83,25 +85,25 @@ type Settings = Project['scenes'][number];
 
 /** Name of the prepared media. It changes with every setting that needs preparing again. */
 export function mediaKey(s: Settings): string {
-  const v = s.type === 'clip' ? [s.file, s.startAt, s.cropX, s.sharpen] : [s.file, s.zoom, s.denoise, s.foliage, s.depthSmoothing, s.waterline];
+  const v = s.type === 'clip' ? [s.file, s.startAt, s.cropX, s.sharpen] : [s.file, s.zoom, s.depth, s.denoise, s.foliage, s.depthSmoothing, s.waterline];
   let h = 2166136261; for (const c of JSON.stringify(v)) h = Math.imul(h ^ c.codePointAt(0)!, 16777619);
   return `${s.file.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'scene'}-${(h >>> 0).toString(16)}`;
 }
 
 const rgb = (c: { r: number; g: number; b: number }) => [c.r, c.g, c.b] as [number, number, number];
-export const toScenes = (scenes: Settings[]): Scene[] => scenes.map((s, i) => {
+export const toScenes = (scenes: Settings[], transition: Project['transition'] = 'punch'): Scene[] => scenes.map((s, i) => {
   const l = s.look, hi = rgb(l.highlightTint), w = l.warmth;
   const look: Look = { sat: l.saturation, con: l.contrast, gain: l.brightness, bloom: l.glow, shadows: rgb(l.shadowTint), highlights: [hi[0] + .3 * w, hi[1] + .06 * w, hi[2] - .25 * w] };
   const common = {
-    id: mediaKey(s), src: s.file, d: s.seconds, seed: s.seed, look, first: i === 0, end: i > 0 && i === scenes.length - 1,
+    id: mediaKey(s), src: s.file, d: s.seconds, seed: s.seed, look, first: i === 0, end: i > 0 && i === scenes.length - 1, soft: transition === 'soft',
     title: s.title || s.subtitle ? { big: s.title, small: s.subtitle, size: s.titleSize, y: s.titleY } : undefined,
     particles: s.particles === 'none' ? undefined : s.particles,
   };
   if (s.type === 'clip') return { ...common, kind: 'clip', start: s.startAt, cx: s.cropX, sharpen: s.sharpen, z0: s.zoomStart, z1: s.zoomEnd, px: s.panX, pan: s.drift };
   const y = s.waterline, at = (p: { x: number; y: number; forward: number }) => [p.x, p.y, p.forward] as [number, number, number];
   return {
-    ...common, kind: 'photo', center: [s.centerX, s.centerY], zoom: s.zoom, from: at(s.cameraFrom), to: at(s.cameraTo), pivot: [s.pivot.x, s.pivot.y], focus: s.focus, dof: s.blur,
-    denoise: s.denoise, foliageLayer: s.foliage, depthBlur: s.depthSmoothing, water: y < 1 ? [[0, y], [1, y], [1, 1], [0, 1]] : undefined, ripple: y < 1 ? s.ripple : 0,
+    ...common, kind: 'photo', center: [s.centerX, s.centerY], zoom: s.zoom, from: at(s.cameraFrom), to: at(s.cameraTo), pivot: [s.pivot.x, s.pivot.y], focus: s.focus, dof: s.depth ? s.blur : 0, flat: !s.depth,
+    denoise: s.denoise, foliageLayer: s.depth && s.foliage, depthBlur: s.depthSmoothing, water: y < 1 ? [[0, y], [1, y], [1, 1], [0, 1]] : undefined, ripple: y < 1 ? s.ripple : 0,
   };
 });
 export const frames = (s: { d: number }) => Math.max(1, Math.round(s.d * FPS));

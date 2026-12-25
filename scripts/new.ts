@@ -11,7 +11,7 @@ const media = `assets/${id}`, file = configFile(id);
 if (fs.existsSync(file)) die(`${file} already exists`);
 
 fs.mkdirSync(media, { recursive: true });
-const PHOTO = /\.(jpe?g|png|webp|avif|tiff?)$/i, CLIP = /\.(mp4|mov|m4v|webm|mkv)$/i;
+const PHOTO = /\.(jpe?g|png|webp|avif|tiff?|hei[cf])$/i, CLIP = /\.(mp4|mov|m4v|webm|mkv)$/i;
 const all = fs.readdirSync(media).filter(x => !x.startsWith('.')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 const files = all.filter(x => PHOTO.test(x) || CLIP.test(x)), skipped = all.filter(x => !files.includes(x));
 if (skipped.length) console.log(`Skipped (not a supported photo or clip): ${skipped.join(', ')}`);

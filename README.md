@@ -15,7 +15,7 @@ The included sample is a 41.6-second travel film about Đà Nẵng and Hội An,
 ## Requirements
 
 - Node.js 20 or newer
-- FFmpeg, including `ffprobe` (macOS: `brew install ffmpeg`)
+- FFmpeg, including `ffprobe` (macOS: `brew install ffmpeg`). HEIC photos from phones need FFmpeg 7.1 or newer
 
 ## Quick start
 
@@ -30,7 +30,7 @@ npm run studio                     # preview and tweak
 npm run render -- da-nang-sample   # writes out/da-nang-sample.mp4
 ```
 
-To read the media from another folder, add it at the end: `npm run assets -- da-nang-sample ~/Downloads`. The first `assets` run on a project with photos downloads the depth model (~99 MB) from GitHub. `render` uses the GPU (`--gl=angle`); on a machine without one, change it to `--gl=swangle` in `package.json`.
+To read the media from another folder, add it at the end: `npm run assets -- da-nang-sample ~/Downloads`. The sample's photos use the 3D effect, so the first run downloads the depth model (~99 MB) from GitHub. `render` uses the GPU (`--gl=angle`); on a machine without one, change it to `--gl=swangle` in `package.json`.
 
 ## Make your own film
 
@@ -60,13 +60,15 @@ The browser opens with the preview in the middle and the settings on the right, 
 | Make a scene longer or shorter | Change `seconds` (1.6 and 3.2 fit the beat) |
 | Start later in a clip | Change `startAt` |
 | Make it brighter, warmer, more vivid | Change `look`: `brightness`, `warmth`, `saturation` |
+| Give a photo the 3D effect | Tick `depth`. The first time, this downloads a ~99 MB model from GitHub; without it, photos pan and zoom flat |
 | Change the camera move of a photo | Change `cameraFrom` and `cameraTo` |
+| Dissolve slowly between scenes | Set `transition` to `soft` |
 | Add or remove a scene | Click **+** below the scenes, or **×** next to one |
 | Use your own music | Put the file in `assets/da-lat-ep01/` and type its name in `music` |
 
 Drag a blue number, or click it and type. The ⓘ next to each setting explains it. Every change is saved to the project file, and Cmd+Z (Ctrl+Z) undoes it. To reorder scenes, move their blocks in `projects/da-lat-ep01/config.tsx`.
 
-`npm run studio` without a name lists every project. In that mode, run `npm run assets -- <name>` yourself after changing `file`, `startAt`, `cropX`, `sharpen`, a photo's `zoom`, `denoise`, `foliage`, `depthSmoothing`, `waterline` or `music`.
+`npm run studio` without a name lists every project. In that mode, run `npm run assets -- <name>` yourself after changing `file`, `startAt`, `cropX`, `sharpen`, a photo's `zoom`, `depth`, `denoise`, `foliage`, `depthSmoothing`, `waterline` or `music`.
 
 ### 3. Export
 

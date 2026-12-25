@@ -39,11 +39,14 @@ const Titles: React.FC<{ s: Scene; ending?: Ending }> = ({ s, ending }) => { con
   if (s.end && ending) return <AbsoluteFill><Text txt={ending.kicker} y={262} size={33} font="Montserrat" sp={3} t={t} t0={1.2} st={.016} dy={10} alpha={1} />{ending.lines.map((l, i) => <Text key={l} txt={l} y={405 + 135 * i} size={124} font="Lora" sp={3} t={t} t0={1.5 + .4 * i} st={.05} dy={24} alpha={1} />)}<Line y={584} k={ss(2.4, 3.1, t)} alpha={1} /><Text txt={ending.bye} y={652} size={38} weight={500} font="Montserrat" sp={1.5} t={t} t0={2.7} st={.02} dy={10} alpha={1} /></AbsoluteFill>;
   if (!s.title) return null; const y = s.title.y ?? 440, z = s.title.size ?? 124, al = 1 - ss(s.d - .42, s.d - .12, t);
   return <AbsoluteFill><Text txt={s.title.small.toUpperCase()} y={y - z * 1.27} size={34} font="Montserrat" sp={6} t={t} t0={.3} st={.012} dy={10} alpha={al} /><Text txt={s.title.big} y={y} size={z} font="Lora" sp={4} t={t} t0={.4} st={.035} dy={24} alpha={al} /><Line y={y + 44} k={ss(.8, 1.4, t)} alpha={al} /></AbsoluteFill>; };
+/** Length of the soft dissolve in seconds. The earlier scene keeps playing below the new one. */
+const DISSOLVE = .8;
+const Dissolve: React.FC<{ on: boolean; children: React.ReactNode }> = ({ on, children }) => { const t = useCurrentFrame() / FPS; return <AbsoluteFill style={{ opacity: on ? ss(0, DISSOLVE, t) : 1 }}>{children}</AbsoluteFill>; };
 const Fade: React.FC<{ s: Scene }> = ({ s }) => { const t = useCurrentFrame() / FPS; const k = s.first ? 1 - ss(0, .8, t) : s.end ? ss(s.d - 1, s.d - .08, t) : 0; return k > 0 ? <AbsoluteFill style={{ background: '#000', opacity: k }} /> : null; };
 
 export const calculateMetadata: CalculateMetadataFunction<Project> = ({ props }) => ({ durationInFrames: Math.max(1, props.scenes.reduce((n, s) => n + frames({ d: s.seconds }), 0)) });
 export const Film: React.FC<Project> = p => {
-  const dir = `assets/${useVideoConfig().id}`, scenes = useMemo(() => toScenes(p.scenes), [p.scenes]);
+  const dir = `assets/${useVideoConfig().id}`, scenes = useMemo(() => toScenes(p.scenes, p.transition), [p.scenes, p.transition]);
   const [h] = useState(() => delayRender('fonts')); useEffect(() => { Promise.all([['Lora', 'lora.ttf', '400 700'], ['Montserrat', 'montserrat.ttf', '100 900']].map(async ([n, u, weight]) => { const f = new FontFace(n, `url(${staticFile(u)})`, { weight }); document.fonts.add(await f.load()); })).then(() => continueRender(h)).catch(cancelRender); }, [h]);
-  let at = 0; return <AbsoluteFill style={{ background: '#000' }}><Audio src={staticFile(p.music ? `${dir}/${p.music}` : 'music.wav')} volume={p.musicVolume} />{scenes.map((s, i) => { const from = at; at += frames(s); return <Sequence key={i} from={from} durationInFrames={frames(s)} name={s.src}><Media s={s} dir={dir} /><Titles s={s} ending={p.ending} /><Fade s={s} /></Sequence>; })}</AbsoluteFill>;
+  let at = 0; return <AbsoluteFill style={{ background: '#000' }}><Audio src={staticFile(p.music ? `${dir}/${p.music}` : 'music.wav')} volume={p.musicVolume} />{scenes.map((s, i) => { const from = at; at += frames(s); return <Sequence key={i} from={from} durationInFrames={frames(s) + (s.soft && !s.end ? Math.round(DISSOLVE * FPS) : 0)} name={s.src}><Dissolve on={!!s.soft && !s.first}><Media s={s} dir={dir} /></Dissolve><Titles s={s} ending={p.ending} /><Fade s={s} /></Sequence>; })}</AbsoluteFill>;
 };

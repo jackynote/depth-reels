@@ -13,7 +13,7 @@ Biến ảnh và cảnh quay thực tế thành video dọc 9:16 phong cách đi
 Phim mẫu đi kèm giới thiệu Đà Nẵng – Hội An, dài 41,6 giây.
 
 ## Cần có
-Node 20 trở lên, FFmpeg (`brew install ffmpeg`).
+Node 20 trở lên, FFmpeg (`brew install ffmpeg`). Ảnh HEIC từ điện thoại cần FFmpeg 7.1 trở lên.
 
 ## Chạy
 Tải các ảnh và clip trong bảng [Sample media](README.md#sample-media) vào `assets/da-nang-sample/` trước, rồi chạy:
@@ -26,7 +26,7 @@ npm run studio                     # xem trước và chỉnh trực tiếp
 npm run render -- da-nang-sample   # xuất out/da-nang-sample.mp4
 ```
 Muốn đọc ảnh/clip từ thư mục khác thì thêm vào cuối: `npm run assets -- da-nang-sample ~/Downloads`.
-Lần đầu chạy `assets` với project có ảnh, mô hình đo chiều sâu (~99 MB) sẽ được tải từ GitHub.
+Ảnh trong phim mẫu dùng hiệu ứng 3D, nên lần đầu sẽ tải mô hình đo chiều sâu (~99 MB) từ GitHub.
 `npm run render` dùng `--gl=angle` (GPU). Máy không có GPU: đổi thành `--gl=swangle`.
 
 ## Làm video của bạn
@@ -53,13 +53,15 @@ Trình duyệt mở ra với bản xem trước ở giữa và bảng chỉnh b�
 | Cảnh dài hơn hoặc ngắn hơn | Đổi `seconds` (1.6 và 3.2 khớp nhịp nhạc) |
 | Lấy clip từ đoạn sau | Đổi `startAt` |
 | Sáng hơn, ấm hơn, rực hơn | Đổi `brightness`, `warmth`, `saturation` trong `look` |
+| Thêm hiệu ứng 3D cho ảnh | Bật `depth`. Lần đầu sẽ tải mô hình ~99 MB từ GitHub; nếu không bật, ảnh chỉ lia và phóng phẳng |
 | Đổi chuyển động máy quay của ảnh | Đổi `cameraFrom` và `cameraTo` |
+| Chuyển cảnh mờ chồng chậm rãi | Đổi `transition` thành `soft` |
 | Thêm hoặc bớt cảnh | Bấm **+** cuối danh sách cảnh, hoặc **×** cạnh một cảnh |
 | Dùng nhạc riêng | Bỏ file vào `assets/da-lat-ep01/` rồi gõ tên file vào `music` |
 
 Kéo con số màu xanh, hoặc bấm vào rồi gõ. Dấu ⓘ cạnh mỗi mục giải thích công dụng. Mọi thay đổi được lưu ngay vào file của project, Cmd+Z (Ctrl+Z) để hoàn tác. Muốn đổi thứ tự cảnh thì di chuyển các khối cảnh trong `projects/da-lat-ep01/config.tsx`.
 
-`npm run studio` không kèm tên sẽ hiện tất cả project. Khi đó, bạn tự chạy `npm run assets -- <tên>` sau khi đổi `file`, `startAt`, `cropX`, `sharpen`, `zoom` của ảnh, `denoise`, `foliage`, `depthSmoothing`, `waterline` hoặc `music`.
+`npm run studio` không kèm tên sẽ hiện tất cả project. Khi đó, bạn tự chạy `npm run assets -- <tên>` sau khi đổi `file`, `startAt`, `cropX`, `sharpen`, `zoom` của ảnh, `depth`, `denoise`, `foliage`, `depthSmoothing`, `waterline` hoặc `music`.
 
 ### 3. Xuất video
 
